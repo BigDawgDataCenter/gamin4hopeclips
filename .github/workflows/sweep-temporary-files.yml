@@ -1,0 +1,125 @@
+# Sweep temporary files. This file belongs in the clips repo at .github/workflows/sweep-temporary-files.yml.
+#
+# What it does: deletes every file on the ONE release tagged TAG (reels) that is older than 20 minutes. It
+# never lists or deletes a file on any other release, and it deletes no file in the repo itself.
+# The only things it writes: the text of that one release, and (once a month) the file .sweeper/keepalive.txt.
+# A clip sits here only while Instagram fetches it (public_link.py in the clipper deletes it itself). This job
+# is the cleaner that does not depend on the streamer's machine: it uses this repo's own built-in token, so it
+# works with that machine unplugged and with that machine's token expired.
+#
+# If anything cannot be deleted, or cannot be listed, the run FAILS (red), and GitHub emails the repo's owner.
+#
+# Started per upload (12/3): GitHub's own timer below never fired once in this repo, so the streamer's machine
+# does not rely on it. Before it puts anything up, it sends this repo a "sweep-later" event and checks that
+# GitHub queued the run; with no run, nothing goes up. That run waits (wait_minutes, 30, at most 60), then
+# sweeps as below. Once queued it runs on GitHub's computers, so the file still goes if that machine is
+# switched off halfway through a post. Each such run has its own concurrency group, so none waits for another.
+#
+# So that it cannot die quietly (GM-pawpilot-079):
+#   - after every good run it writes "last-sweep: <time>" into the text of the release tagged TAG. The streamer's
+#     machine reads that line; when the run it last started has not written it within 30 minutes of being due,
+#     its status feed goes red and it refuses to start an Instagram post. A run that cannot write the line
+#     fails red.
+#   - when the newest commit in this repo is over 30 days old it makes one small commit
+#     (.sweeper/keepalive.txt), because GitHub switches schedules off after 60 days without one.
+#
+# Limits, plainly: GitHub can start a queued run late when it is busy, and its timer (kept below, every 15
+# minutes) may never fire at all, as in the Sheriff's repo. So "about 30 minutes after the upload" is the
+# design, not a promise from GitHub. Never store anything on the reels release that should be kept: this job
+# deletes all of it.
+name: Sweep temporary files
+
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  repository_dispatch:
+    types: [sweep-later]   # sent by the streamer's machine before each upload (public_link.start_cleaner)
+  workflow_dispatch:
+
+permissions:
+  contents: write   # deleting a release asset needs this, and nothing else is granted
+
+concurrency:   # a per-upload run never waits behind (or cancels) another one
+  group: sweep-temporary-files-${{ github.event_name == 'repository_dispatch' && github.run_id || 'timer' }}
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - name: Wait until the upload this run was started for is older than 20 minutes
+        if: github.event_name == 'repository_dispatch'
+        env:
+          WAIT_MINUTES: ${{ github.event.client_payload.wait_minutes }}
+        run: |
+          set -euo pipefail
+          w=$(printf '%s' "${WAIT_MINUTES:-30}" | tr -cd '0-9' | cut -c1-3)
+          w=${w:-30}
+          if [ "$w" -gt 60 ]; then w=60; fi
+          echo "Waiting $w minutes, then sweeping."
+          sleep $(( w * 60 ))
+
+      - name: Delete release assets older than 20 minutes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MAX_AGE_MIN: '20'
+          TAG: reels            # the release the clips hang on; must match "instagram.public_link.tag"
+          KEEPALIVE_DAYS: '30'
+        run: |
+          set -euo pipefail
+          now=$(date -u +%s)
+          cutoff=$(( now - MAX_AGE_MIN * 60 ))
+          # Only the one release tagged TAG is ever looked at. No such release yet = nothing to delete.
+          if rel=$(gh api "repos/$REPO/releases/tags/$TAG" --jq '.id' 2>&1); then :
+          elif printf '%s' "$rel" | grep -q 'HTTP 404'; then rel=''
+          else echo "::error::The $TAG release could not be read: $rel"; exit 1; fi
+          list() {
+            [ -n "$rel" ] || return 0
+            gh api --paginate "repos/$REPO/releases/$rel/assets?per_page=100" --jq '.[] | "\(.id) \(.created_at)"'
+          }
+          old() {   # ids of assets made before the cutoff; an asset whose time cannot be read counts as old
+            while read -r id made; do
+              [ -n "$id" ] || continue
+              t=$(date -u -d "$made" +%s 2>/dev/null || echo 0)
+              if [ "$t" -lt "$cutoff" ]; then echo "$id"; fi
+            done
+          }
+          assets=$(list)
+          deleted=0
+          for id in $(printf '%s\n' "$assets" | old); do
+            for try in 1 2 3; do
+              if gh api -X DELETE "repos/$REPO/releases/assets/$id" >/dev/null 2>&1; then deleted=$((deleted + 1)); break; fi
+              sleep $((try * 2))
+            done
+          done
+          left=$(list | old | wc -l)
+          echo "Deleted $deleted file(s). Still up and older than $MAX_AGE_MIN minutes: $left."
+          if [ "$left" -ne 0 ]; then
+            echo "::error::$left temporary file(s) older than $MAX_AGE_MIN minutes could not be deleted. They are PUBLIC. Delete them by hand on the Releases page."
+            exit 1
+          fi
+
+          # Say that this run was good, where the streamer's machine can read it
+          stamp=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          body=$(printf 'Files here exist for a few minutes while a post is made, then are deleted.\nlast-sweep: %s' "$stamp")
+          if [ -n "$rel" ]; then
+            gh api -X PATCH "repos/$REPO/releases/$rel" -f body="$body" >/dev/null
+          else
+            gh api -X POST "repos/$REPO/releases" -f tag_name="$TAG" -f name="Temporary files" -F prerelease=true -f body="$body" >/dev/null
+          fi
+          echo "Recorded last-sweep: $stamp"
+
+          # Keep the schedule alive: one small commit when the repo has been quiet for a month
+          newest=$(gh api "repos/$REPO/commits?per_page=1" --jq '.[0].commit.committer.date' 2>/dev/null || true)
+          newest_s=$(date -u -d "$newest" +%s 2>/dev/null || echo 0)
+          if [ $(( now - newest_s )) -gt $(( KEEPALIVE_DAYS * 86400 )) ]; then
+            sha=$(gh api "repos/$REPO/contents/.sweeper/keepalive.txt" --jq '.sha' 2>/dev/null || true)
+            if gh api -X PUT "repos/$REPO/contents/.sweeper/keepalive.txt" -f message="Keep the sweeper's schedule alive" \
+                 -f content="$(printf '%s\n' "$stamp" | base64 -w0)" ${sha:+-f sha="$sha"} >/dev/null; then
+              echo "Keep-alive commit made."
+            else
+              echo "::warning::The keep-alive commit failed. GitHub stops this schedule after 60 days without a commit."
+            fi
+          fi
