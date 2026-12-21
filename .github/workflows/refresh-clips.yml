@@ -1,0 +1,45 @@
+# Keep the clip wall (clips.json) current from the clips channel's own public feed.
+#
+# The feed already lists every public upload, so this job reads it with this repository's own built-in token and
+# nothing else needs write access here. tools/refresh_clips.py has the rules.
+#
+# GitHub starts scheduled jobs late when it is busy, or not at all, so the wall also refreshes on the "sweep-later"
+# event that the clip box sends before each Instagram post, about 20 minutes after each YouTube upload, and once
+# more when the clean-up run that event starts has finished, in case the feed was slow to list the new upload.
+# "Run workflow" on the Actions tab, or a "clip-wall" event, refreshes it at once.
+name: Refresh the clip wall
+
+on:
+  schedule:
+    - cron: '25 * * * *'
+  repository_dispatch:
+    types: [sweep-later, clip-wall]   # sweep-later: see sweep-temporary-files.yml; clip-wall: a refresh on its own
+  workflow_run:
+    workflows: [Sweep temporary files]   # the second look; the job's "if" keeps it to runs an upload started
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: clip-wall
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'repository_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the channel feed and update clips.json
+        run: python3 tools/refresh_clips.py
+      - name: Commit if the wall changed
+        run: |
+          if git diff --quiet -- clips.json; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add clips.json
+          git commit -m 'Clip wall: new public clips from the clips channel'
+          git push

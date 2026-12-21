@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<!-- The picture that shows when the site's link is shared: og-image.jpg is this page at 1200 x 630.
+     To redo it, open this file in a browser window of that size and save a screenshot over og-image.jpg. -->
+<html lang="en"><head><meta charset="UTF-8"><title>Share card</title>
+<link rel="stylesheet" href="../site.css">
+<style>
+  body { width: 1200px; height: 630px; overflow: hidden; }
+  .hero { width: 1200px; height: 630px; border: 0; display: grid; place-content: center; justify-items: center; background: radial-gradient(90% 120% at 50% 46%, #64390f 0, #35160f 48%, #17090d 82%); }
+  .burst { left: 50%; top: 46%; animation: none !important; }
+  .ghost { font-size: 300px; -webkit-text-stroke-width: 2px; }
+  .plate { margin: 40px 0 0; padding: 62px 86px 40px 88px; }
+  .plate h1 { font-size: 178px; }
+  .plate::before { inset: 0 -13px -13px -8px; background: linear-gradient(90deg, #F5B82E 0 17px, #0b0b0f 17px 20px, #1FE4F5 20px 25px, #E52424 25px); }
+  .plate::after { inset: 0 0 0 19px; }
+  .plate .line { text-shadow: 1px 1px 0 #8E1219, 2px 2px 0 #8E1219, 3px 3px 0 #8E1219, 4px 4px 0 #8E1219, 5px 5px 0 #8E1219, 6px 6px 0 #8E1219, 7px 7px 0 #5C1218, 8px 8px 0 #5C1218; }
+  .tab { font-size: 38px; top: -96px; padding: 14px 28px 12px; }
+  .foot { display: flex; margin-top: 40px; font: 700 29px/1 "Chakra Petch"; letter-spacing: .05em; text-transform: uppercase; }
+  .foot span { position: relative; isolation: isolate; padding: 15px 28px 14px; color: #1a1204; }
+  .foot span::before { content: ""; position: absolute; inset: 0; z-index: -1; transform: skewX(-8deg); background: #F5B82E; }
+  .foot span + span { color: #fff; }
+  .foot span + span::before { background: #0C0C10; }
+</style></head>
+<body><section class="hero"><div class="burst"></div><div class="ghost"><span>Gamin4Hope</span><span>Gamin4Hope</span></div>
+<div class="plate"><h1><span class="tab">Gamin4Hope</span><span class="line">Clips made</span><span class="line gold">with love</span></h1></div>
+<div class="foot"><span>Three a day</span><span>Best of the Week every Sunday</span></div>
+</section></body></html>
