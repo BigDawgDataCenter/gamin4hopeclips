@@ -11,6 +11,8 @@ The site is plain files with nothing to build. A push to `main` publishes it.
 - `index.html` holds two clips as plain links for the rare browser that can't run `app.js`.
 - After a change to `site.css` or `app.js`, raise the `?v=` on their links in the three pages, so phones fetch the new
   file.
+- From December 1 to January 5 the big headline plate has a candy cane edge. `index.html` adds the class by the
+  visitor's date and `site.css` (`.candy`) draws it; the rest of the year nothing changes.
 - `og-image.jpg` (the picture on a shared link) is `tools/share-card.html` at 1200 x 630.
 
 The `reels` release holds a clip for a few minutes while Instagram and Threads fetch it, then it is deleted.

@@ -260,6 +260,15 @@ a { color: var(--ink); text-decoration-color: var(--crimson); text-underline-off
     radial-gradient(rgba(229, 36, 36, .5) 1.1px, transparent 1.5px) 0 0 / 8px 8px,
     linear-gradient(100deg, #1b1b23, #0e0e13 70%);
 }
+/* December: the crimson edge is a candy cane (index.html adds the class by the date). The two thin gradients on top
+   round it off, light on the inside and dark on the outside. */
+.candy .plate::before {
+  background:
+    linear-gradient(90deg, var(--gold) 0 11px, #0b0b0f 11px 13px, var(--cyan) 13px 16px, var(--crimson) 16px 20px, transparent 20px),
+    linear-gradient(90deg, rgba(255, 255, 255, .3), transparent 50%, rgba(70, 0, 8, .38)) 100% 0 / 9px 100% no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, .3), transparent 50%, rgba(70, 0, 8, .38)) 0 100% / 100% 9px no-repeat,
+    repeating-linear-gradient(118deg, var(--crimson) 0 13px, #fff4ec 13px 26px);
+}
 .plate h1 {
   position: relative;
   margin: 0;
