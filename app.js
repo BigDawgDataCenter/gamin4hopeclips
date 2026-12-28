@@ -11,7 +11,8 @@
 
   const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ytId = s => /^[\w-]{11}$/.test(s || '') ? s : '';
-  const pic = (id, name) => 'https://i.ytimg.com/vi/' + id + '/' + name + '.jpg';
+  const pic = (id, name) => 'https://i.ytimg.com/vi_webp/' + id + '/' + name + '.webp';
+  const jpg = (id, name) => 'https://i.ytimg.com/vi/' + id + '/' + name + '.jpg';
 
   function when(iso) {
     const d = new Date(iso);
@@ -22,7 +23,8 @@
   }
 
   // Shorts are upright. "oar2" is YouTube's picture in the clip's own shape; where a clip has none, swapPic() below
-  // falls back to the standard one, whose middle holds the upright frame. A Best of the Week is a wide video.
+  // falls back to the JPEG of that same picture, then to the standard one, whose middle holds the upright frame.
+  // A Best of the Week is a wide video. The WebP files are the same pictures at a smaller weight.
   function card(c) {
     const full = c.kind === 'best', tag = c === newest() ? 'Newest' : '';
     return '<article class="clip' + (full ? ' wide' : '') + '">' +
@@ -57,10 +59,17 @@
   // A clip with no picture in that shape answers with YouTube's small grey stand-in, or not at all.
   function swapPic(e) {
     const img = e.target;
-    if (img.tagName !== 'IMG' || !img.dataset.id || img.dataset.fell) return;
+    if (img.tagName !== 'IMG' || !img.dataset.id || img.dataset.fell === 'hq') return;
     if (e.type === 'load' && img.naturalWidth > 200) return;
-    img.dataset.fell = '1';
-    img.src = pic(img.dataset.id, 'hqdefault');
+    const id = img.dataset.id;
+    const widePic = !!img.closest('.wide');
+    if (img.dataset.fell !== 'jpg') {
+      img.dataset.fell = 'jpg';
+      img.src = jpg(id, widePic ? 'maxresdefault' : 'oar2');
+      return;
+    }
+    img.dataset.fell = 'hq';
+    img.src = jpg(id, 'hqdefault');
   }
   [wall, lead, best].forEach(el => { el.addEventListener('load', swapPic, true); el.addEventListener('error', swapPic, true); });
 
