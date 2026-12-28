@@ -491,7 +491,7 @@ footer a {
   .nav .roomy { display: inline-flex; }
   .btn { padding-inline: 24px; font-size: 16px; gap: 10px; }
   .clips { grid-template-columns: repeat(4, 1fr); gap: 26px 16px; }
-  .follow { grid-template-columns: repeat(4, 1fr); }
+  .follow { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
   .drops ul { grid-template-columns: repeat(3, 1fr) 1.7fr; gap: 14px 20px; }
   .drops .best { grid-column: auto; flex-direction: column; gap: 0; }
   .drops .best span { margin-top: 4px; font-size: 13px; }
