@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https://i.ytimg.com; media-src 'self'; connect-src 'self'; frame-src https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Gamin4Hope Clips</title>
 <meta name="description" content="Clips of Gamin4Hope, made with love. Three a day, plus a Best of the Week every Sunday.">
@@ -19,10 +20,7 @@
 <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/barlow-condensed-900i.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="site.css?v=20261227a">
-<script>
-// December 1 to January 5, by the visitor's own calendar, every year: the headline plate gets a candy cane edge (site.css)
-(d => { if (d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 5)) document.documentElement.classList.add('candy'); })(new Date());
-</script>
+<script src="candy.js?v=20261229a"></script>
 </head>
 <body>
 <a class="skip" href="#clips">Skip to clips</a>
