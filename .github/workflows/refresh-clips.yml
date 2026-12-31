@@ -19,8 +19,7 @@ on:
     types: [completed]
   workflow_dispatch:
 
-permissions:
-  contents: write
+permissions: {}
 
 concurrency:
   group: clip-wall
@@ -31,8 +30,10 @@ jobs:
     if: github.event_name != 'workflow_run' || github.event.workflow_run.event == 'repository_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Read the channel feed and update clips.json
         run: python3 tools/refresh_clips.py
       - name: Commit if the wall changed

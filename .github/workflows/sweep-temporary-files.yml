@@ -36,8 +36,7 @@ on:
     types: [sweep-later]   # sent by the streamer's machine before each upload (public_link.start_cleaner)
   workflow_dispatch:
 
-permissions:
-  contents: write   # deleting a release asset needs this, and nothing else is granted
+permissions: {}
 
 concurrency:   # a per-upload run never waits behind (or cancels) another one
   group: sweep-temporary-files-${{ github.event_name == 'repository_dispatch' && github.run_id || 'timer' }}
@@ -47,6 +46,8 @@ jobs:
   sweep:
     runs-on: ubuntu-latest
     timeout-minutes: 75
+    permissions:
+      contents: write   # deleting a release asset needs this, and nothing else is granted
     steps:
       - name: Wait until the upload this run was started for is older than 20 minutes
         if: github.event_name == 'repository_dispatch'
