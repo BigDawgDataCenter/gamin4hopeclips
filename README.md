@@ -1,8 +1,10 @@
 # Gamin4Hope Clips
 
-Clips of [Gamin4Hope](https://twitch.tv/gamin4hope), made with love: https://bigdawgdatacenter.github.io/gamin4hopeclips/
+Clips of [Gamin4Hope](https://twitch.tv/gamin4hope), made with love: https://gamin4hope.bigdaddydatacenter.com/
 
-The site is plain files with nothing to build. A push to `main` publishes it.
+The site is plain files with nothing to build. A push to `main` publishes it. `CNAME` holds the site's
+address; the old address (bigdawgdatacenter.github.io/gamin4hopeclips/) forwards to it, privacy page included, as
+long as this repo keeps its name and its `CNAME`. Meta's app review still points at the old one.
 
 - `clips.json` is the clip wall. `.github/workflows/refresh-clips.yml` fills it from the clips channel's public
   feed about 20 minutes after each upload (and hourly, when GitHub's timer runs), so nobody edits it by hand. A clip

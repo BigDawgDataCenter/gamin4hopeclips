@@ -40,9 +40,7 @@ def local_path(url):
     if url.startswith(("http://", "https://", "mailto:", "#", "data:")):
         return None
     path = url.split("?", 1)[0].split("#", 1)[0]
-    if path.startswith("/gamin4hopeclips/"):
-        path = path[len("/gamin4hopeclips/"):]
-    elif path.startswith("/"):
+    if path.startswith("/"):
         path = path[1:]
     if path in ("", "./"):
         return "index.html"
@@ -104,6 +102,15 @@ class SiteTests(unittest.TestCase):
                 self.assertTrue(os.path.isfile(full), f"{page} -> {url}")
                 status, _ = self.fetch(path)
                 self.assertEqual(status, 200, f"{page} -> {url}")
+
+    def test_pages_live_on_our_own_address(self):
+        with open(os.path.join(ROOT, "CNAME"), encoding="utf-8") as f:
+            self.assertEqual(f.read().strip(), "gamin4hope.bigdaddydatacenter.com")
+        for page in PAGES:
+            with open(os.path.join(ROOT, page), encoding="utf-8") as f:
+                html = f.read().lower()
+            self.assertNotIn("github", html, page)
+            self.assertNotIn('"/gamin4hopeclips/', html, page)
 
     def test_share_picture_stays_1200_by_630(self):
         path = os.path.join(ROOT, "og-image.jpg")
